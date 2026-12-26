@@ -23,6 +23,8 @@ namespace OutwardEnemiesBalancer.Events
         public const string Event_LoadBalanceRulesFromXml = "LoadBalanceRulesFromXml";
         public const string Event_SaveBalanceRulesToXml = "SaveBalanceRulesToXml";
         public const string Event_AddFactionRule = "AddFactionRule";
+        public const string Event_ApplyStatDeltas = "ApplyStatDeltas";
+        public const string Event_RemoveStatDeltas = "RemoveStatDeltas";
 
         public static void AddSubscribers()
         {
@@ -38,6 +40,8 @@ namespace OutwardEnemiesBalancer.Events
             EventBus.Subscribe(OutwardEnemiesBalancer.EVENTS_LISTENER_GUID, Event_LoadBalanceRulesFromXml, LoadBalanceRulesFromXml);
             EventBus.Subscribe(OutwardEnemiesBalancer.EVENTS_LISTENER_GUID, Event_SaveBalanceRulesToXml, SaveBalanceRulesToXml);
             EventBus.Subscribe(OutwardEnemiesBalancer.EVENTS_LISTENER_GUID, Event_AddFactionRule, AddFactionRule);
+            EventBus.Subscribe(OutwardEnemiesBalancer.EVENTS_LISTENER_GUID, Event_ApplyStatDeltas, ApplyStatDeltas);
+            EventBus.Subscribe(OutwardEnemiesBalancer.EVENTS_LISTENER_GUID, Event_RemoveStatDeltas, RemoveStatDeltas);
         }
 
         public static BalancingRule CreateBalanceRuleFromPayload(EventPayload payload)
@@ -208,6 +212,16 @@ namespace OutwardEnemiesBalancer.Events
             }
 
             BalancingRulesSerializer.Instance.SaveBalanceRulesToXml(xmlFilePath, BalancingRuleRegistryManager.Instance.balancingRules);
+        }
+
+        public static void ApplyStatDeltas(EventPayload payload)
+        {
+            ExternalStatDeltaManager.Instance.ApplyFromPayload(payload);
+        }
+
+        public static void RemoveStatDeltas(EventPayload payload)
+        {
+            ExternalStatDeltaManager.Instance.RemoveFromPayload(payload);
         }
 
         public static void AddFactionRule(EventPayload payload)

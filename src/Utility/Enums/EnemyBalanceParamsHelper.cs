@@ -49,6 +49,20 @@ namespace OutwardEnemiesBalancer.Utility.Enums
                 [EnemyBalanceParams.LoadBalanceRulesXmlPath] = ("filePath", typeof(string), "Required. Path to load balance rules XML."),
                 [EnemyBalanceParams.StoreBalanceRulesXmlPath] = ("filePath", typeof(string), "Optional. Path to save balance rules XML."),
                 [EnemyBalanceParams.NewFaction] = ("newFaction", typeof(Character.Factions), "Required. The faction to change enemies to."),
+                [EnemyBalanceParams.EnemyUid] = ("enemyUid", typeof(string), "Required for external stat deltas. Target enemy Character UID."),
+                [EnemyBalanceParams.SourceId] = ("sourceId", typeof(string), "Required for external stat deltas. Source identifier (e.g. OutwardEnemiesLevels) used for idempotent upsert/remove."),
+                [EnemyBalanceParams.Scene] = ("scene", typeof(string), "Optional. Scene name/context for logging/validation."),
+                [EnemyBalanceParams.Level] = ("level", typeof(int?), "Optional. Caller level/context metadata echoed in results."),
+                [EnemyBalanceParams.ElementType] = ("elementType", typeof(string), "Optional. Caller element/context metadata echoed in results."),
+                [EnemyBalanceParams.StatDeltas] = ("statDeltas", typeof(Dictionary<string, float>), "Optional. Generic stat deltas keyed by stat name (e.g. MaxHealth, ImpactResistance, PhysicalDamage)."),
+                [EnemyBalanceParams.DamageDeltas] = ("damageDeltas", typeof(Dictionary<string, float>), "Optional. Damage deltas keyed by damage type name or index (Physical/Ethereal/Decay/Electric/Frost/Fire or 0-5)."),
+                [EnemyBalanceParams.ProtectionDeltas] = ("protectionDeltas", typeof(Dictionary<string, float>), "Optional. Protection deltas keyed by damage type name or index."),
+                [EnemyBalanceParams.ResistanceDeltas] = ("resistanceDeltas", typeof(Dictionary<string, float>), "Optional. Resistance deltas keyed by damage type name or index."),
+                [EnemyBalanceParams.MaxHealthFlatFloor] = ("maxHealthFlatFloor", typeof(float?), "Optional. Minimum MaxHealth floor applied after delta computation."),
+                [EnemyBalanceParams.StatKeys] = ("statKeys", typeof(List<string>), "Optional. Specific stat keys to remove for a source; omit to remove all source stats for the enemy."),
+                [EnemyBalanceParams.Success] = ("success", typeof(bool), "Result flag."),
+                [EnemyBalanceParams.Message] = ("message", typeof(string), "Result/debug message."),
+                [EnemyBalanceParams.AppliedValues] = ("appliedValues", typeof(Dictionary<string, float>), "Resolved stat values after apply/remove."),
             };
 
         public static (string key, Type type, string description) Get(EnemyBalanceParams param) => _registry[param];

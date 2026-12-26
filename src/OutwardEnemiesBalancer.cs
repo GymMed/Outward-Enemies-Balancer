@@ -5,6 +5,7 @@ using SideLoader;
 using OutwardModsCommunicator;
 using OutwardEnemiesBalancer.Events;
 using OutwardEnemiesBalancer.Managers;
+using OutwardEnemiesBalancer.Targeting;
 using System;
 using System.IO;
 using System.Reflection;
@@ -14,11 +15,12 @@ namespace OutwardEnemiesBalancer
     [BepInPlugin(GUID, NAME, VERSION)]
     [BepInDependency(SideLoader.SL.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(OutwardModsCommunicator.OMC.GUID, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(EntityFinder.PluginInfo.GUID, BepInDependency.DependencyFlags.HardDependency)]
     public class OutwardEnemiesBalancer : BaseUnityPlugin
     {
         public const string GUID = "gymmed.enemies_balancer";
         public const string NAME = "Enemies Balancer";
-        public const string VERSION = "0.0.1";
+        public const string VERSION = "0.1.0";
 
         public const string EVENTS_LISTENER_GUID = GUID + "_*";
 
@@ -34,6 +36,7 @@ namespace OutwardEnemiesBalancer
             new Harmony(GUID).PatchAll();
 
             PathsManager.Initialize();
+            EnemyTargetingService.Instance.Initialize();
 
             EventBusRegister.RegisterEvents();
             EventBusSubscriber.AddSubscribers();

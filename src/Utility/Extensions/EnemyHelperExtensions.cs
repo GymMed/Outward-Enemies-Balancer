@@ -1,10 +1,10 @@
-using OutwardEnemiesBalancer.Managers;
+using OutwardEnemiesBalancer.Targeting;
 using OutwardEnemiesBalancer.Utility.Data;
+using EntityFinder.Core;
+using EntityFinder.Core.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace OutwardEnemiesBalancer.Utility.Extensions
 {
@@ -43,13 +43,12 @@ namespace OutwardEnemiesBalancer.Utility.Extensions
             out TEnum result)
             where TEnum : Enum
         {
-            string enumIdentificator = BossRegistryManager.GetEnemyBossIdentificator(character);
+            string enumIdentificator = EnemyTargetingService.Instance.GetCharacterRegistryKey(character);
 
             foreach (var kvp in dict)
             {
                 if (kvp.Value.Matches(character,
-                    (idData, character) => enumIdentificator.Equals(BossRegistryManager.GetIdentificatorFromEnemyIdentification(idData)))
-                )
+                    (idData, _) => enumIdentificator.Equals(EnemyRegistry.BuildKey(idData.ID, idData.GameLocation), StringComparison.Ordinal)))
                 {
                     result = kvp.Key;
                     return true;

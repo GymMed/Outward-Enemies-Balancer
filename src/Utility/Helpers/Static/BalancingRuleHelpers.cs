@@ -191,26 +191,37 @@ namespace OutwardEnemiesBalancer.Utility.Helpers.Static
             AddStatMod(rule, payload, EnemyBalanceStatType.AttackSpeed.ToString(), attackSpeedParam.key);
         }
 
+        public static bool HasTargetingCriteria(EntityFinder.Core.EnemyTargetRule target)
+        {
+            if (target == null)
+                return false;
+
+            return !string.IsNullOrEmpty(target.EnemyID) ||
+                   !string.IsNullOrEmpty(target.EnemyName) ||
+                   !string.IsNullOrEmpty(target.AreaFamilyName) ||
+                   !string.IsNullOrEmpty(target.FactionName) ||
+                   target.FactionIndex.HasValue ||
+                   !string.IsNullOrEmpty(target.AreaName) ||
+                   target.AreaId.HasValue ||
+                   target.HasAnyCategoryFilter ||
+                   (target.RequiredCategories != null && target.RequiredCategories.Count > 0);
+        }
+
         public static bool ValidateAndAppendRule(BalancingRule rule)
         {
-            bool hasTargeting = !string.IsNullOrEmpty(rule.enemyID) ||
-                                !string.IsNullOrEmpty(rule.enemyName) ||
-                                rule.areaFamily != null ||
-                                rule.faction.HasValue ||
-                                rule.area.HasValue ||
-                                rule.isBoss ||
-                                rule.isBossPawn ||
-                                rule.isStoryBoss ||
-                                rule.isUniqueArenaBoss ||
-                                rule.isUniqueEnemy;
+            if (rule == null)
+            {
+                OutwardEnemiesBalancer.LogSL("BalancingRuleHelpers@ValidateAndAppendRule: Rule is null!");
+                return false;
+            }
 
-            if (!hasTargeting)
+            if (!HasTargetingCriteria(rule.Target))
             {
                 OutwardEnemiesBalancer.LogSL($"BalancingRuleHelpers@ValidateAndAppendRule: Rule has no targeting criteria!");
                 return false;
             }
 
-            if (rule.statModifications.Count == 0)
+            if (rule.statModifications == null || rule.statModifications.Count == 0)
             {
                 OutwardEnemiesBalancer.LogSL($"BalancingRuleHelpers@ValidateAndAppendRule: Rule has no stat modifications!");
                 return false;

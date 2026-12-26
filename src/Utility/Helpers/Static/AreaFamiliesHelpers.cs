@@ -24,6 +24,9 @@ namespace OutwardEnemiesBalancer.Utility.Helpers.Static
 
         public static AreaFamily GetAreaFamilyByName(string name)
         {
+            if (string.IsNullOrEmpty(name))
+                return null;
+
             foreach (AreaFamily family in AreaManager.AreaFamilies)
             {
                 if (family.FamilyName.Equals(name, StringComparison.OrdinalIgnoreCase))

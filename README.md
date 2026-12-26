@@ -16,6 +16,10 @@
 	<a href="https://github.com/GymMed/Outward-Mods-Communicator/releases/latest">
 		<img src="https://img.shields.io/badge/Mods_Communicator-v1.2.0-D4BD00" alt="Mods Communicator Version">
 	</a>
+	<br>
+	<a href="https://thunderstore.io/c/outward/p/GymMed/Entity_Finder/">
+		<img src="https://img.shields.io/badge/Entity_Finder-v0.0.1-D88A8A" alt="Entity Finder Version">
+	</a>
 </div>
 
 Outward mod that allows you to modify enemy stats (health, damage, resistances, etc.) and change enemy factions using [Mods Communicator](https://github.com/GymMed/Outward-Mods-Communicator) to send events.
@@ -67,6 +71,8 @@ but they are not required.
 </ul>
 
 <strong>Default:</strong> <code>Scale</code> when using dictionary approach
+<br><br>
+<strong>Note:</strong> You can pass <code>modifierType</code> as a string (<code>"Scale"</code>, <code>"Add"</code>, <code>"Direct"</code>) or as the <code>ValueModifierType</code> enum. String is recommended for Mods Communicator payloads so you do not need to reference the balancer DLL for the enum type.
 
 </details>
 
@@ -226,7 +232,7 @@ var payload = new EventPayload
         { "MaxHealth", 2.0f },
         { "PhysicalResistance", 15.0f }
     },
-    ["modifierType"] = ValueModifierType.Scale,
+    ["modifierType"] = "Scale",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "AddBalanceRule", payload);</code></pre>
 </details>
@@ -240,7 +246,7 @@ var payload = new EventPayload
     ["enemyName"] = "Hyena",
     ["statType"] = "MaxHealth",
     ["value"] = 2.0f,
-    ["modifierType"] = ValueModifierType.Scale,
+    ["modifierType"] = "Scale",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "AddBalanceRule", payload);</code></pre>
 </details>
@@ -263,7 +269,7 @@ var payload = new EventPayload
     {
         { "MaxHealth", 500f }
     },
-    ["modifierType"] = ValueModifierType.Direct,
+    ["modifierType"] = "Direct",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "AddBalanceRuleByEnemyName", payload);</code></pre>
 </details>
@@ -285,7 +291,7 @@ var payload = new EventPayload
     {
         { "MaxHealth", 2.0f }
     },
-    ["modifierType"] = ValueModifierType.Scale,
+    ["modifierType"] = "Scale",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "AddBalanceRuleByEnemyId", payload);</code></pre>
 </details>
@@ -307,7 +313,7 @@ var payload = new EventPayload
     {
         { "MaxHealth", 1.5f }
     },
-    ["modifierType"] = ValueModifierType.Scale,
+    ["modifierType"] = "Scale",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "AddBalanceRuleForBosses", payload);</code></pre>
 </details>
@@ -329,7 +335,7 @@ var payload = new EventPayload
     {
         { "MaxHealth", 2.0f }
     },
-    ["modifierType"] = ValueModifierType.Scale,
+    ["modifierType"] = "Scale",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "AddBalanceRuleForUniques", payload);</code></pre>
 </details>
@@ -351,7 +357,7 @@ var payload = new EventPayload
     {
         { "MaxHealth", 1.2f }
     },
-    ["modifierType"] = ValueModifierType.Scale,
+    ["modifierType"] = "Scale",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "AddBalanceRuleForArea", payload);</code></pre>
 </details>
@@ -371,7 +377,7 @@ var payload = new EventPayload
     ["maxHealth"] = 1.5f,
     ["healthRegen"] = 1.2f,
     ["isForBosses"] = true,
-    ["modifierType"] = ValueModifierType.Scale,
+    ["modifierType"] = "Scale",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "ModifyVitalStats", payload);</code></pre>
 </details>
@@ -390,7 +396,7 @@ var payload = new EventPayload
 {
     ["coldProtection"] = 30f,
     ["heatProtection"] = 30f,
-    ["modifierType"] = ValueModifierType.Direct,
+    ["modifierType"] = "Direct",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "ModifyEnvironmentalStats", payload);</code></pre>
 </details>
@@ -409,7 +415,7 @@ var payload = new EventPayload
 {
     ["impact"] = 20f,
     ["movementSpeed"] = 1.1f,
-    ["modifierType"] = ValueModifierType.Add,
+    ["modifierType"] = "Add",
 };
 EventBus.Publish("gymmed.enemies_balancer_*", "ModifyCombatStats", payload);</code></pre>
 </details>
@@ -636,6 +642,8 @@ Enemies internally are compared by <code>UID + _ + Area.GetName().Trim().Replace
 because even UID repeat(is not truly unique) in different scenes and adding
 location prevents collision.<br>
 Data collected using <a href="https://thunderstore.io/c/outward/p/GymMed/Scene_Tester/">Outward Scene Tester</a>
+<br><br>
+<strong>Note:</strong> The lists below are a snapshot. For up-to-date enemy identity/targeting data, see <a href="https://github.com/GymMed/Outward-Entity-Finder">Entity Finder</a> (its README).
 
 <details>
     <summary>Bosses</summary>
@@ -3161,6 +3169,77 @@ All enemies included in <code>isForUniqueEnemies</code>. They are all compared b
 </table>
 </details>
 </details>
+
+### External Stat Deltas (UID-targeted, for other mods)
+
+Use these events when another mod (e.g. <a href="https://thunderstore.io/c/outward/p/GymMed/Enemies_Levels/">Outward Enemies Levels</a>) already selected a specific enemy and wants OEB to apply/remove stat changes by **enemy UID** (no scene-wide scan).
+
+- Events (listener): `ApplyStatDeltas`, `RemoveStatDeltas` (namespace `gymmed.enemies_balancer_*`)
+- Result events (publisher): `StatDeltasApplied`, `StatDeltasRemoved`, `StatDeltasApplyFailed` (namespace `gymmed.enemies_balancer`)
+- **Idempotent / source-tagged:** upsert by `(enemyUid, sourceId, statKey)`. Reapplying the same source+stat replaces the previous value (no accumulation). Removing removes only that source's records.
+
+<details>
+    <summary>ApplyStatDeltas payload</summary>
+
+Required:
+- `enemyUid` (string) - target character UID
+- `sourceId` (string) - caller id, e.g. `OutwardEnemiesLevels`
+- at least one stat delta
+
+Optional:
+- `scene` (string) - optional caller context/debug metadata (echoed back in result)
+- `level` (int) - optional caller metadata (e.g. level from Outward Enemies Levels). **Not used by this mod for balancing math**; echoed back in the result payload for correlation/debugging.
+- `elementType` (string) - optional caller metadata (echoed back in result)
+- `modifierType` (string or `ValueModifierType`: `"Add"`/`"Scale"`/`"Direct"`, default `"Add"`; string recommended)
+- `statDeltas` (`Dictionary<string,float>`) - generic stat keys (`MaxHealth`, `ImpactResistance`, `PhysicalDamage`, ...)
+- `maxHealth` (float) - convenience MaxHealth delta/value
+- `maxHealthFlatFloor` (float) - minimum MaxHealth after recompute
+- `impactResistance`, `impact`, `movementSpeed`, `maxStamina`, `maxMana` (float) convenience fields
+- `damageDeltas` / `protectionDeltas` / `resistanceDeltas` (`Dictionary<string,float>`) keyed by element name or index (`Physical/Ethereal/Decay/Electric/Frost/Fire` or `0-5`)
+- `minClamp` / `maxClamp` (float)
+
+Example:
+<pre><code>var payload = new EventPayload
+{
+    ["enemyUid"] = character.UID.Value,
+    ["sourceId"] = "OutwardEnemiesLevels",
+    ["scene"] = SceneManagerHelper.ActiveSceneName,
+    ["level"] = 5,
+    ["modifierType"] = "Add",
+    ["maxHealth"] = 120f,              // Add delta (or Scale/Direct depending on modifierType)
+    ["maxHealthFlatFloor"] = 1f,
+    ["impactResistance"] = -10f,
+    ["damageDeltas"] = new Dictionary&lt;string, float&gt; { { "Fire", 5f }, { "0", 2f } }, // name or index
+    ["protectionDeltas"] = new Dictionary&lt;string, float&gt; { { "Physical", 3f } },
+    ["resistanceDeltas"] = new Dictionary&lt;string, float&gt; { { "Electric", -5f } },
+    ["statDeltas"] = new Dictionary&lt;string, float&gt; { { "MovementSpeed", -0.1f } }
+};
+EventBus.Publish("gymmed.enemies_balancer_*", "ApplyStatDeltas", payload);</code></pre>
+</details>
+
+<details>
+    <summary>RemoveStatDeltas payload</summary>
+
+Required:
+- `enemyUid` (string)
+- `sourceId` (string)
+
+Optional:
+- `statKeys` (`List<string>`) - remove only these stat keys; omit to remove all stats for that source on the enemy.
+
+<pre><code>var payload = new EventPayload
+{
+    ["enemyUid"] = character.UID.Value,
+    ["sourceId"] = "OutwardEnemiesLevels",
+    // ["statKeys"] = new List&lt;string&gt; { "MaxHealth", "ImpactResistance" }
+};
+EventBus.Publish("gymmed.enemies_balancer_*", "RemoveStatDeltas", payload);</code></pre>
+</details>
+
+Notes:
+- OEB applies to the specified UID only (targeted lookup, no full enemy scan).
+- Negative deltas are supported (penalties). Safety clamps (e.g. MaxHealth >= 1) and optional `maxHealthFlatFloor` still apply.
+- Damage/protection/resistance element keys accept names or indexes: `Physical/Ethereal/Decay/Electric/Frost/Fire` or `0-5`.
 
 ## Installation
 

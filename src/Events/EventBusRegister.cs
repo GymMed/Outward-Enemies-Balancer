@@ -208,6 +208,90 @@ namespace OutwardEnemiesBalancer.Events
                     FactionRuleParams
                 )
             );
+
+            EventBus.RegisterEvent(
+                OutwardEnemiesBalancer.EVENTS_LISTENER_GUID,
+                EventBusSubscriber.Event_ApplyStatDeltas,
+                "Apply/upsert source-tagged stat deltas to a specific enemy UID (no scene-wide scan). Idempotent by (enemyUid, sourceId, statKey).",
+                EnemyBalanceParamsHelper.Combine(
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.EnemyUid),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.SourceId),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Scene),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Level),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.ElementType),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.ModifierType),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.StatDeltas),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.StatType),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Value),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.MaxHealth),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.MaxStamina),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.MaxMana),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Impact),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.ImpactResistance),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.MovementSpeed),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.DamageDeltas),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.ProtectionDeltas),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.ResistanceDeltas),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.MaxHealthFlatFloor),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.MinClamp),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.MaxClamp)
+                )
+            );
+
+            EventBus.RegisterEvent(
+                OutwardEnemiesBalancer.EVENTS_LISTENER_GUID,
+                EventBusSubscriber.Event_RemoveStatDeltas,
+                "Remove source-tagged stat deltas for a specific enemy UID (idempotent). Removes only the given sourceId records.",
+                EnemyBalanceParamsHelper.Combine(
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.EnemyUid),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.SourceId),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Scene),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.StatKeys)
+                )
+            );
+
+            EventBus.RegisterEvent(
+                OutwardEnemiesBalancer.GUID,
+                EventBusPublisher.Event_StatDeltasApplied,
+                "Published when external stat deltas are applied/upserted for an enemy UID.",
+                EnemyBalanceParamsHelper.Combine(
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.EnemyUid),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.SourceId),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Scene),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Level),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.ElementType),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Success),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Message),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.AppliedValues)
+                )
+            );
+
+            EventBus.RegisterEvent(
+                OutwardEnemiesBalancer.GUID,
+                EventBusPublisher.Event_StatDeltasRemoved,
+                "Published when external stat deltas are removed for an enemy UID.",
+                EnemyBalanceParamsHelper.Combine(
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.EnemyUid),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.SourceId),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Scene),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Success),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Message),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.AppliedValues)
+                )
+            );
+
+            EventBus.RegisterEvent(
+                OutwardEnemiesBalancer.GUID,
+                EventBusPublisher.Event_StatDeltasApplyFailed,
+                "Published when external stat delta apply/remove fails.",
+                EnemyBalanceParamsHelper.Combine(
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.EnemyUid),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.SourceId),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Scene),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Success),
+                    EnemyBalanceParamsHelper.Get(EnemyBalanceParams.Message)
+                )
+            );
         }
     }
 }
