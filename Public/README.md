@@ -511,6 +511,68 @@ EventBus.Publish("gymmed.enemies_balancer_*", "AddFactionRule", payload);</code>
 
 </details>
 
+
+<details>
+    <summary>External Stat Deltas (UID-targeted)</summary>
+For other mods (e.g. <a href="https://thunderstore.io/c/outward/p/GymMed/Enemies_Levels/">Outward Enemies Levels</a>) that already selected a specific enemy and need OEB to apply/remove stat changes by <strong>enemy UID</strong> (no scene-wide scan).<br>
+Events: <code>ApplyStatDeltas</code>, <code>RemoveStatDeltas</code><br>
+<strong>Idempotent / source-tagged:</strong> upsert by <code>(enemyUid, sourceId, statKey)</code>. Reapplying replaces previous value (no accumulation). Remove affects only that source's records.<br>
+<code>level</code>/<code>scene</code>/<code>elementType</code> are optional caller metadata (not used for balancing math) and are echoed back in result events for correlation/debugging.
+
+<details>
+    <summary>ApplyStatDeltas</summary>
+Event Name: <code>ApplyStatDeltas</code><br>
+Applies/upserts source-tagged stat deltas for one character UID.
+
+<details>
+    <summary>Payload / Example</summary>
+Required: <code>enemyUid</code> (string), <code>sourceId</code> (string), and at least one delta.<br>
+Optional: <code>scene</code>, <code>level</code>, <code>elementType</code> (optional caller metadata, not used for balancing math; echoed back in result), <code>modifierType</code> (<code>"Add"</code>/<code>"Scale"</code>/<code>"Direct"</code>, default <code>"Add"</code>, string recommended), <code>statDeltas</code> (Dictionary&lt;string,float&gt;), <code>maxHealth</code>/<code>maxHealthDelta</code>/<code>maxHealthMultiplier</code>, <code>maxHealthFlatFloor</code>, <code>maxStamina</code>/<code>maxMana</code>/<code>impact</code>/<code>impactResistance</code>/<code>movementSpeed</code>, <code>damageDeltas</code>/<code>protectionDeltas</code>/<code>resistanceDeltas</code> (keys: element name or index <code>0-5</code>), <code>minClamp</code>/<code>maxClamp</code>.
+<pre><code>using OutwardModsCommunicator;
+...
+var payload = new EventPayload
+{
+    ["enemyUid"] = character.UID.Value,
+    ["sourceId"] = "OutwardEnemiesLevels",
+    ["scene"] = SceneManagerHelper.ActiveSceneName,
+    ["level"] = 5,
+    ["modifierType"] = "Add",
+    ["maxHealth"] = 120f,              // Add delta (or Scale/Direct depending on modifierType)
+    ["maxHealthFlatFloor"] = 1f,
+    ["impactResistance"] = -10f,
+    ["damageDeltas"] = new Dictionary&lt;string, float&gt; { { "Fire", 5f }, { "0", 2f } }, // name or index
+    ["protectionDeltas"] = new Dictionary&lt;string, float&gt; { { "Physical", 3f } },
+    ["resistanceDeltas"] = new Dictionary&lt;string, float&gt; { { "Electric", -5f } },
+    ["statDeltas"] = new Dictionary&lt;string, float&gt; { { "MovementSpeed", -0.1f } }
+};
+EventBus.Publish("gymmed.enemies_balancer_*", "ApplyStatDeltas", payload);</code></pre>
+</details>
+</details>
+
+<details>
+    <summary>RemoveStatDeltas</summary>
+Event Name: <code>RemoveStatDeltas</code><br>
+Removes source-tagged stat deltas for one character UID (idempotent).
+
+<details>
+    <summary>Payload / Example</summary>
+Required: <code>enemyUid</code> (string), <code>sourceId</code> (string).<br>
+Optional: <code>statKeys</code> (List&lt;string&gt;) to remove only specific stats; omit to remove all stats for that source on the enemy.
+<pre><code>using OutwardModsCommunicator;
+...
+var payload = new EventPayload
+{
+    ["enemyUid"] = character.UID.Value,
+    ["sourceId"] = "OutwardEnemiesLevels",
+    // ["statKeys"] = new List&lt;string&gt; { "MaxHealth", "ImpactResistance" }
+};
+EventBus.Publish("gymmed.enemies_balancer_*", "RemoveStatDeltas", payload);</code></pre>
+</details>
+</details>
+
+Notes: UID-targeted only (no full enemy scan). Negative deltas supported. Safety clamps apply (e.g. MaxHealth &gt;= 1) and optional <code>maxHealthFlatFloor</code>. Element keys accept names or indexes: <code>Physical/Ethereal/Decay/Electric/Frost/Fire</code> or <code>0-5</code>.
+</details>
+
 </details>
 
 <details>
@@ -626,6 +688,32 @@ public static void YourMethod(EventPayload payload)
     if (payload == null) return;
     string factionRuleId = payload.Get&lt;string&gt;("factionRuleId", null);
     // Your code...
+}</code></pre>
+</details>
+</details>
+
+<details>
+    <summary>External Stat Delta Results</summary>
+Result events published by OEB for delta operations (namespace <code>gymmed.enemies_balancer</code>): <code>StatDeltasApplied</code>, <code>StatDeltasRemoved</code>, <code>StatDeltasApplyFailed</code>.<br>
+Payload includes: <code>enemyUid</code>, <code>sourceId</code>, <code>success</code>, <code>message</code>, <code>appliedValues</code> (Dictionary&lt;string,float&gt;, when available), and echoed caller metadata fields <code>scene</code>, <code>level</code>, <code>elementType</code>.<br>
+<code>scene</code>/<code>level</code>/<code>elementType</code> are optional passthrough metadata (not used by OEB for balancing math); OEB echoes them back so callers can use them for their own correlation/context.
+
+<details>
+    <summary>Example</summary>
+<pre><code>using OutwardModsCommunicator;
+...
+EventBus.Subscribe("gymmed.enemies_balancer", "StatDeltasApplied", YourMethod);
+EventBus.Subscribe("gymmed.enemies_balancer", "StatDeltasApplyFailed", YourMethod);
+...
+public static void YourMethod(EventPayload payload)
+{
+    if (payload == null) return;
+    bool success = payload.Get&lt;bool&gt;("success", false);
+    string sourceId = payload.Get&lt;string&gt;("sourceId", null);
+    string enemyUid = payload.Get&lt;string&gt;("enemyUid", null);
+    int? level = payload.Get&lt;int?&gt;("level", null); // echoed caller metadata (optional)
+    string elementType = payload.Get&lt;string&gt;("elementType", null); // echoed caller metadata (optional)
+    string message = payload.Get&lt;string&gt;("message", null);
 }</code></pre>
 </details>
 </details>
@@ -3169,77 +3257,6 @@ All enemies included in <code>isForUniqueEnemies</code>. They are all compared b
 </table>
 </details>
 </details>
-
-### External Stat Deltas (UID-targeted, for other mods)
-
-Use these events when another mod (e.g. <a href="https://thunderstore.io/c/outward/p/GymMed/Enemies_Levels/">Outward Enemies Levels</a>) already selected a specific enemy and wants OEB to apply/remove stat changes by **enemy UID** (no scene-wide scan).
-
-- Events (listener): `ApplyStatDeltas`, `RemoveStatDeltas` (namespace `gymmed.enemies_balancer_*`)
-- Result events (publisher): `StatDeltasApplied`, `StatDeltasRemoved`, `StatDeltasApplyFailed` (namespace `gymmed.enemies_balancer`)
-- **Idempotent / source-tagged:** upsert by `(enemyUid, sourceId, statKey)`. Reapplying the same source+stat replaces the previous value (no accumulation). Removing removes only that source's records.
-
-<details>
-    <summary>ApplyStatDeltas payload</summary>
-
-Required:
-- `enemyUid` (string) - target character UID
-- `sourceId` (string) - caller id, e.g. `OutwardEnemiesLevels`
-- at least one stat delta
-
-Optional:
-- `scene` (string) - optional caller context/debug metadata (echoed back in result)
-- `level` (int) - optional caller metadata (e.g. level from Outward Enemies Levels). **Not used by this mod for balancing math**; echoed back in the result payload for correlation/debugging.
-- `elementType` (string) - optional caller metadata (echoed back in result)
-- `modifierType` (string or `ValueModifierType`: `"Add"`/`"Scale"`/`"Direct"`, default `"Add"`; string recommended)
-- `statDeltas` (`Dictionary<string,float>`) - generic stat keys (`MaxHealth`, `ImpactResistance`, `PhysicalDamage`, ...)
-- `maxHealth` (float) - convenience MaxHealth delta/value
-- `maxHealthFlatFloor` (float) - minimum MaxHealth after recompute
-- `impactResistance`, `impact`, `movementSpeed`, `maxStamina`, `maxMana` (float) convenience fields
-- `damageDeltas` / `protectionDeltas` / `resistanceDeltas` (`Dictionary<string,float>`) keyed by element name or index (`Physical/Ethereal/Decay/Electric/Frost/Fire` or `0-5`)
-- `minClamp` / `maxClamp` (float)
-
-Example:
-<pre><code>var payload = new EventPayload
-{
-    ["enemyUid"] = character.UID.Value,
-    ["sourceId"] = "OutwardEnemiesLevels",
-    ["scene"] = SceneManagerHelper.ActiveSceneName,
-    ["level"] = 5,
-    ["modifierType"] = "Add",
-    ["maxHealth"] = 120f,              // Add delta (or Scale/Direct depending on modifierType)
-    ["maxHealthFlatFloor"] = 1f,
-    ["impactResistance"] = -10f,
-    ["damageDeltas"] = new Dictionary&lt;string, float&gt; { { "Fire", 5f }, { "0", 2f } }, // name or index
-    ["protectionDeltas"] = new Dictionary&lt;string, float&gt; { { "Physical", 3f } },
-    ["resistanceDeltas"] = new Dictionary&lt;string, float&gt; { { "Electric", -5f } },
-    ["statDeltas"] = new Dictionary&lt;string, float&gt; { { "MovementSpeed", -0.1f } }
-};
-EventBus.Publish("gymmed.enemies_balancer_*", "ApplyStatDeltas", payload);</code></pre>
-</details>
-
-<details>
-    <summary>RemoveStatDeltas payload</summary>
-
-Required:
-- `enemyUid` (string)
-- `sourceId` (string)
-
-Optional:
-- `statKeys` (`List<string>`) - remove only these stat keys; omit to remove all stats for that source on the enemy.
-
-<pre><code>var payload = new EventPayload
-{
-    ["enemyUid"] = character.UID.Value,
-    ["sourceId"] = "OutwardEnemiesLevels",
-    // ["statKeys"] = new List&lt;string&gt; { "MaxHealth", "ImpactResistance" }
-};
-EventBus.Publish("gymmed.enemies_balancer_*", "RemoveStatDeltas", payload);</code></pre>
-</details>
-
-Notes:
-- OEB applies to the specified UID only (targeted lookup, no full enemy scan).
-- Negative deltas are supported (penalties). Safety clamps (e.g. MaxHealth >= 1) and optional `maxHealthFlatFloor` still apply.
-- Damage/protection/resistance element keys accept names or indexes: `Physical/Ethereal/Decay/Electric/Frost/Fire` or `0-5`.
 
 ## Installation
 
